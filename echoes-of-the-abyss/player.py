@@ -7,6 +7,8 @@ class Player:
         self.position = pygame.Vector2(x, y)
         self.size = size
         self.speed = speed
+
+        # Collision rectangle
         self.rect = pygame.Rect(x, y, size, size)
 
         # Prepare the image once; convert_alpha keeps any transparency in it.
@@ -34,6 +36,7 @@ class Player:
         # Resolve each axis on its own, preserving the existing wall behavior.
         previous_x = self.position.x
         self.position.x += direction.x * self.speed * dt
+
         self.rect.topleft = (round(self.position.x), round(self.position.y))
 
         for wall in walls:

@@ -1,9 +1,9 @@
 # Lesson 8: Git Checkpoint and Project Structure
 
-## Lesson format
+## Lesson activities
 
-- **Teach:** 30 minutes
-- **Project implementation:** 15 minutes
+- **Demonstration:** Explore the project structure, Sprite, Group, and Git.
+- **Project exercise:** Refactor the Player to use a Sprite Group.
 - **Main project change:** Convert `Player` into a `pygame.sprite.Sprite` and
   manage it through a `pygame.sprite.Group`.
 
@@ -18,7 +18,7 @@ We won’t move the whole game loop into a new `main()` function today. That
 could be a useful separate refactor, but our project time is for the Sprite
 and Group change.”
 
-## What the learner should understand
+## Goals for today
 
 By the end of the teaching portion, the learner should be able to explain:
 
@@ -34,9 +34,9 @@ By the end of the teaching portion, the learner should be able to explain:
 - A sprite group does not automatically handle wall collision.
 - Git status, diff, staging, and committing help make a reviewable checkpoint.
 
-## Teach: 30 minutes
+## Demonstration
 
-### 0–5 minutes: Map the project
+### Map the project
 
 Let’s start with the project files. A module is a Python file that contains
 code the rest of the program can use. We already have separate modules for
@@ -65,7 +65,7 @@ belongs to a class, we call it a method. For example, `Player.update()` moves
 the player, `Player.draw()` draws the player image, and `World.draw()` draws
 the walls. The main loop calls these methods at the right time in each frame.
 
-### 5–10 minutes: Explain responsibility and refactoring
+### Responsibility and refactoring
 
 Let’s follow one frame in `main.py`:
 
@@ -93,13 +93,14 @@ That function groups the image-loading steps under one name. Here,
 `Player.update()` and `Player.draw()` are methods that give the player's
 movement and drawing their own named places.
 
-### 10–18 minutes: Introduce `pygame.sprite.Sprite`
+### Introduce `pygame.sprite.Sprite`
 
-The name `pygame.sprite.Sprite` has three parts. `pygame` is the Pygame
-package we imported. `sprite` is a section of Pygame that contains tools for
-managing game objects. `Sprite`, with a capital S, is a class in that
-section. Our `Player` class can inherit from it so Pygame recognizes each
-Player object as a sprite that can belong to a sprite group.
+`pygame.sprite` is a submodule inside Pygame. It provides the `Sprite` base
+class and the `Group` class that we are learning today. When `Player`
+inherits from `pygame.sprite.Sprite`, we can add Player objects to a Group.
+The Group can then call each object's `update()` method and draw its
+`image` at its `rect` position. That is the concrete reason we are changing
+the Player class in this lesson.
 
 We can draw the player without this feature, and our current code already
 does that. We are introducing Sprite because games usually grow to include
@@ -142,7 +143,7 @@ our existing `Player.update()` method. Sprite gives Pygame a standard way to
 recognize and group the Player; the Group can then update and draw its
 members.”
 
-### 18–23 minutes: Introduce `pygame.sprite.Group`
+### Introduce `pygame.sprite.Group`
 
 `pygame.sprite` is the same Pygame section we just looked at, and `Group`,
 with a capital G, is its container class. In our project, the group starts
@@ -222,7 +223,7 @@ receive updates, and be drawn. They do not decide how an object moves, and
 they do not automatically make objects collide. The Player's movement and
 wall checks remain in `Player.update()`.”
 
-### 23–26 minutes: Explain the Git checkpoint
+### The Git checkpoint
 
 Git keeps named checkpoints of changes. We will inspect the current state,
 make one focused refactor, review exactly what is staged, and commit the
@@ -252,7 +253,7 @@ files in the current project folder. If a file is new and untracked, we use
 If there are other changes in the project, we’ll look at them before
 deciding what belongs in this checkpoint.
 
-### 26–30 minutes: Preview the implementation
+### Preview the project changes
 
 In the implementation time, we will make a small set of connected edits.
 In `player.py`, Player will inherit from Sprite, the image will be named
@@ -266,12 +267,12 @@ collision behavior, which file stores and draws the walls, and which file
 handles input and decides the order of updates and drawing. The answers are
 `player.py`, `world.py`, and `main.py`.
 
-## Project implementation: 15 minutes
+## Project exercise
 
 Keep this work limited to `player.py` and `main.py`. `world.py` should not
 need an edit for this refactor.
 
-### Minutes 0–2: Inspect the starting state
+### Inspect the starting state
 
 Have the learner open `player.py` and `main.py`, then run:
 
@@ -282,7 +283,7 @@ git status --short
 Point out existing changes before editing. Explain that the new checkpoint
 should contain the Sprite and Group refactor, not unrelated work.
 
-### Minutes 2–7: Make Player a Sprite in player.py
+### Make Player a Sprite in player.py
 
 Have the learner:
 
@@ -314,7 +315,7 @@ after movement and collision resolution. Without that, the group would draw
 the image at an out-of-date location and wall checks would use an out-of-date
 box.
 
-### Minutes 7–11: Add and use a Group in main.py
+### Add and use a Group in main.py
 
 Immediately after `player` is created, add:
 
@@ -340,7 +341,7 @@ The group calls the Player's update method and draws its image using
 `image` and `rect`. The World still draws walls; the Player still checks
 collisions with those wall rectangles.
 
-### Minutes 11–13: Review the behavior
+### Review the behavior
 
 Have the learner run `python main.py` and check that:
 
@@ -354,7 +355,7 @@ If a check fails, inspect the names first: the group needs `self.image` and
 `self.rect`, and the update call needs to pass the same arguments that
 `Player.update()` expects.
 
-### Minutes 13–15: Review and commit
+### Review and commit
 
 Run:
 

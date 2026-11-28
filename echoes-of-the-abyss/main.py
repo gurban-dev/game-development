@@ -1,7 +1,8 @@
 import pygame
-from player import Player
+
 from pathlib import Path
 
+from player import Player
 from world import World
 
 pygame.init()
