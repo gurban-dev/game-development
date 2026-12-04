@@ -2,7 +2,7 @@
 
 ## Goals for today
 
-By the end of this exercise, you will have:
+By the end of this walkthrough:
 
 - created an `Enemy` class in its own module, `enemy.py`;
 - made the enemy a `pygame.sprite.Sprite`;
@@ -20,7 +20,7 @@ exercise first.
 The `Player` class describes the character controlled by the keyboard. An
 `Enemy` class will describe a different game object. It can have its own
 image, starting location, and behavior. For this first version, the enemy
-will stay still. Later lessons can give it movement or decisions.
+will stay still. Later, movement or decisions can be added to it.
 
 We will put the class in `enemy.py` because it defines a separate kind of
 game object. `main.py` will import the class, create an enemy, and add that
@@ -37,6 +37,15 @@ Open `player.py` and find:
 - `self.rect`, which gives the picture's position and is also used for
   collision checks;
 - `Player.update()`, which contains behavior specific to the Player.
+
+Inheriting from `pygame.sprite.Sprite` means a Player object can be added to a
+Pygame Group, for example with `all_sprites.add(player)`. Once it is in the
+Group, `all_sprites.update(...)` calls the Player's `update()` method, and
+`all_sprites.draw(screen)` draws the Player's `image` at its `rect` position.
+This lets `main.py` update and draw the Player together with other sprites
+instead of writing a separate call for each one. Sprite inheritance does not
+provide the Player's movement or wall collision; those behaviors remain in
+`Player.update()`.
 
 The Enemy also needs an `image` and a `rect` for the Group to draw it. It
 does not need the Player's keyboard movement or wall collision. Keep each
@@ -160,13 +169,13 @@ If the Enemy does not appear, check that the class sets both `self.image`
 and `self.rect`, that `all_sprites.add(enemy)` runs after the Group is
 created, and that `Enemy` inherits from `pygame.sprite.Sprite`.
 
-## Optional next step
+## Next step
 
 After the stationary Enemy works, add a small behavior to `Enemy.update()`.
 For example, make it move back and forth between two x coordinates. Keep that
 behavior inside `enemy.py`; do not put Enemy-specific movement in `main.py`.
 
-## Teaching plan: build a dungeon from a tile grid
+## Plan: build a dungeon from a tile grid
 
 This section covers the Lesson 9 syllabus topic: two-dimensional lists,
 tile IDs, and data-driven maps. The goal is to replace the hand-placed wall

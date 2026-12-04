@@ -1,19 +1,19 @@
 import pygame
 
 
-class Player:
+class Player(pygame.sprite.Sprite):
     def __init__(self, x, y, size, speed, image_path):
-        # Track movement and keep a rectangle for wall checks and drawing.
+        super().__init__()
+
+        # Keep precise movement values; rect is used for drawing and collision.
         self.position = pygame.Vector2(x, y)
         self.size = size
         self.speed = speed
 
-        # Collision rectangle
-        self.rect = pygame.Rect(x, y, size, size)
-
         # Prepare the image once; convert_alpha keeps any transparency in it.
         loaded_image = pygame.image.load(image_path).convert_alpha()
-        self.sprite = pygame.transform.scale(loaded_image, (size, size))
+        self.image = pygame.transform.scale(loaded_image, (size, size))
+        self.rect = self.image.get_rect(topleft=(x, y))
 
     def update(self, keys, dt, screen_width, screen_height, walls):
         direction = pygame.Vector2(0, 0)
@@ -60,7 +60,3 @@ class Player:
         self.position.y = max(0, min(screen_height - self.size, self.position.y))
         self.rect.topleft = (round(self.position.x), round(self.position.y))
 
-    def draw(self, surface):
-        # Draw the picture at the same top-left location as the collision box.
-        # Transparent source pixels reveal whatever was drawn underneath.
-        surface.blit(self.sprite, self.rect.topleft)

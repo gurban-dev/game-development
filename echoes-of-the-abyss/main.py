@@ -27,6 +27,7 @@ adventurer_path = assets_directory / "adventurer.jpeg"
 
 # The display already exists, which convert_alpha() requires.
 player = Player(100, 100, PLAYER_SIZE, SPEED, adventurer_path)
+all_sprites = pygame.sprite.Group(player)
 
 world = World()
 
@@ -46,7 +47,7 @@ while running:
     # keys are being pressed.
     keys = pygame.key.get_pressed()
 
-    player.update(keys, dt, WIDTH, HEIGHT, world.walls)
+    all_sprites.update(keys, dt, WIDTH, HEIGHT, world.walls)
 
     # Draw the game.
     screen.fill(BACKGROUND_COLOR)
@@ -55,7 +56,7 @@ while running:
     # game screen.
     world.draw(screen)
 
-    player.draw(screen)
+    all_sprites.draw(screen)
 
     # Update the entire screen.
     pygame.display.flip()
