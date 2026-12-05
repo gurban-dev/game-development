@@ -18,7 +18,6 @@ SCREEN_HEIGHT = 600
 # Image processing pipeline:
 # load -> convert -> scale -> blit
 
-
 def load_scaled_image(path, size):
     # image.load() reads image data into a Surface; it does not put it
     # on screen.

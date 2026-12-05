@@ -93,11 +93,20 @@ file.
 
 ### Why does `Enemy.update()` accept unused arguments?
 
-In Lesson 8, `main.py` calls the Group's `update()` method with the keyboard
-state, elapsed time, screen dimensions, and wall rectangles. The Group
-forwards those values to each sprite's `update()` method. The Player uses
-them. This first Enemy stays still, so it does not need the values yet, but
-its method must accept them when it belongs to the same Group.
+In Lesson 8, `main.py` calls the Group's `update()` method with five values:
+`keys`, `dt`, `screen_width`, `screen_height`, and `walls`. The Group forwards
+those values to each sprite's `update()` method. The Player uses them. This
+first Enemy stays still, so its `update()` method does not use any of those
+five arguments yet:
+
+- `keys` contains the current keyboard state;
+- `dt` is the time elapsed since the previous frame;
+- `screen_width` and `screen_height` give the screen dimensions;
+- `walls` is the list of wall rectangles.
+
+The Enemy method still needs to accept these arguments because the Group
+passes them to every member. Later, Enemy behavior can use whichever values
+it needs, such as `dt` for movement or `walls` to avoid obstacles.
 
 The Group does not make the Enemy behave like the Player. It calls an
 `update()` method on each object. The Player's method moves the Player; the
@@ -185,21 +194,31 @@ rectangle in `world.py` with a small tile map, while keeping the same
 
 ### 25-minute demonstration
 
-#### Minutes 0–5: Why represent the level as a grid?
+#### Minutes 0-5: Why represent the level as a grid?
 
-Open `world.py` and point to the current `self.walls` list. Explain:
+Open `world.py` and show the existing wall list inside `World.__init__()`:
 
-“Right now, the World stores one wall as a rectangle with a position, width,
+```python
+        self.walls = [
+            pygame.Rect(350, 200, 150, 200)
+        ]
+```
+
+Explain:
+
+Right now, the World stores one wall as a rectangle with a position, width,
 and height. That works for one wall, but a dungeon made from many floor and
 wall pieces would take many separate rectangles to describe. A grid gives us
-a simpler map: each position in the grid represents one tile in the level.”
+a simpler map: each position in the grid represents one tile in the level.
 
-“Our grid will be a two-dimensional list. The outer list contains rows, and
+Our grid will be a two-dimensional list. The outer list contains rows, and
 each row is another list containing the tiles from left to right. We will
 read it as `tile_map[row][column]`: the row chooses the y position, and the
-column chooses the x position.”
+column chooses the x position.
 
-Show a small example:
+Show a small example. This is only an illustration; the project map will
+have 12 rows and 16 columns so it fills the 800-by-600 display with
+50-pixel tiles:
 
 ```python
 tile_map = [
@@ -210,96 +229,199 @@ tile_map = [
 ]
 ```
 
-“Each number is a tile ID, which is a label for a type of tile. In this map,
+Each number is a tile ID, which is a label for a type of tile. In this map,
 zero means floor and one means wall. The numbers describe the level layout;
 they are not colors and they are not images. That separation is useful: we
-can change the map by changing IDs without rewriting the drawing code.”
+can change the map by changing IDs without rewriting the drawing code.
 
-#### Minutes 5–10: Connect tile IDs to the project
+#### Minutes 5-10: Connect tile IDs to the project
 
-Point to `World.__init__()` and explain:
+Point to the wall list shown above. Tell the learner that you are going to
+replace that block inside `World.__init__()` with the tile map, tile
+Surfaces, and wall rectangles generated from the map. The `self.walls` name
+will remain because `Player.update()` already receives `world.walls`.
 
-“The World is still the right place for level data. We will replace its one
-manually placed rectangle with the tile grid. We will also keep a
-`self.walls` list, but build its rectangles from the wall IDs in the grid.
-The Player already checks `world.walls` for collisions, so preserving that
-list lets the map change without rewriting the Player's collision logic.”
+First, add these three class attributes directly under `class World:` and
+above `def __init__(self):`:
+
+```python
+    TILE_SIZE = 50
+    FLOOR = 0
+    WALL = 1
+```
+
+Then, inside `World.__init__()`, remove the existing `self.walls = [...]`
+block shown above and put this grid in its place:
+
+```python
+        self.tile_map = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ]
+```
+
+Each row has 16 IDs, and the list has 12 rows. `0` is floor and `1` is
+wall. The outer rows and columns are walls. The interior wall pattern is
+inside rows 3 through 7, leaving the Player's starting tile at row 2,
+column 2 clear.
+
+Now explain:
+
+The World is still the right place for level data. We replaced one large,
+manually placed rectangle with many tile IDs. Next we will recreate
+`self.walls` by scanning this map and making one collision rectangle for each
+wall tile. The Player still checks `world.walls`; we do not need to change
+the Player's collision logic.
 
 Explain the coordinate conversion:
 
-“A tile's screen x coordinate is its column multiplied by the tile size. Its
+A tile's screen x coordinate is its column multiplied by the tile size. Its
 screen y coordinate is its row multiplied by the tile size. For example, if
 tiles are 50 pixels wide, column 3 starts at x equals 150. Row 2 starts at y
 equals 100. We use the same calculation both to draw a tile and to make its
-collision rectangle.”
+collision rectangle.
 
-Show the key expression:
+Show the coordinate expression that will be used both when drawing tiles
+and when making wall rectangles:
 
 ```python
-x = column * self.tile_size
-y = row_index * self.tile_size
+x = column * self.TILE_SIZE
+y = row_index * self.TILE_SIZE
 ```
 
-#### Minutes 10–16: Create tile Surfaces without image files
+#### Minutes 10-16: Create tile Surfaces without image files
 
-Explain:
+Return to `World.__init__()`. Immediately after the `self.tile_map` block,
+add code to create the two tile Surfaces and store them in
+`self.tile_images`. Explain that these lines replace the need for image
+files in this exercise:
 
-“A `pygame.Surface` is a rectangular area that can hold colors and be drawn
+A `pygame.Surface` is a rectangular area that can hold colors and be drawn
 onto. For this first map, we can create floor and wall tile Surfaces in
-memory, so we do not need image files. We fill each Surface with a base
-color. We can use `pygame.draw.rect()` on the wall Surface to add a border or
-detail.”
+memory, so we do not need image files. `.fill()` colors the whole tile with
+its base color. Then `pygame.draw.rect()` can draw a narrow outline along the
+tile's edges in a second color. In the example below, the `3` means the
+outline is three pixels thick; the middle of the tile keeps its base color.
 
-“We create these tile Surfaces once in `World.__init__()`, then reuse them
+We create these tile Surfaces once in `World.__init__()`, then reuse them
 for every matching tile. The grid stores IDs, and a dictionary such as
-`self.tile_images` maps each ID to the Surface that represents it.”
+`self.tile_images` maps each ID to the Surface that represents it.
 
-Illustrate the mapping idea:
+Show the complete tile-Surface setup to add at that location:
 
 ```python
-self.tile_images = {
-    self.FLOOR: floor_surface,
-    self.WALL: wall_surface,
-}
+        floor_surface = pygame.Surface((self.TILE_SIZE, self.TILE_SIZE))
+        floor_surface.fill((35, 40, 55))
+        pygame.draw.rect(
+            floor_surface,
+            (48, 55, 72),
+            floor_surface.get_rect(),
+            1,
+        )
+
+        wall_surface = pygame.Surface((self.TILE_SIZE, self.TILE_SIZE))
+        wall_surface.fill((90, 95, 120))
+        pygame.draw.rect(
+            wall_surface,
+            (145, 150, 175),
+            wall_surface.get_rect(),
+            3,
+        )
+
+        self.tile_images = {
+            self.FLOOR: floor_surface,
+            self.WALL: wall_surface,
+        }
 ```
 
-#### Minutes 16–21: Draw the map with blit
+Immediately after this setup, add the code that rebuilds `self.walls` from
+the wall IDs. This replaces the old hand-written `pygame.Rect(350, 200,
+150, 200)` entry:
 
-Explain:
+```python
+        self.walls = []
+        for row_index, row in enumerate(self.tile_map):
+            for column, tile_id in enumerate(row):
+                if tile_id == self.WALL:
+                    x = column * self.TILE_SIZE
+                    y = row_index * self.TILE_SIZE
+                    self.walls.append(
+                        pygame.Rect(x, y, self.TILE_SIZE, self.TILE_SIZE)
+                    )
+```
 
-“To render the map, `World.draw()` visits every row and every tile in that
+This keeps the same `self.walls` list that the Player already expects, but
+now every wall tile contributes its own collision rectangle.
+
+#### Minutes 16-21: Draw the map with blit
+
+In `World.draw()`, remove this existing loop (the indentation below shows it
+inside the method):
+
+```python
+        for wall in self.walls:
+            pygame.draw.rect(
+                screen,
+                (110, 110, 130),
+                wall
+            )
+```
+
+Replace that entire loop with this nested loop at the same indentation level:
+
+To render the map, `World.draw()` visits every row and every tile in that
 row. It looks up the tile ID in `self.tile_images`, calculates the tile's
 pixel position, and calls `screen.blit()` to place the tile Surface there.
-That is the connection between the map data and what we see on screen.”
-
-Show the drawing pattern:
+That is the connection between the map data and what we see on screen.
 
 ```python
-for row_index, row in enumerate(self.tile_map):
-    for column, tile_id in enumerate(row):
-        tile_surface = self.tile_images[tile_id]
-        position = (
-            column * self.tile_size,
-            row_index * self.tile_size,
-        )
-        screen.blit(tile_surface, position)
+        for row_index, row in enumerate(self.tile_map):
+            for column, tile_id in enumerate(row):
+                tile_surface = self.tile_images[tile_id]
+                position = (
+                    column * self.TILE_SIZE,
+                    row_index * self.TILE_SIZE,
+                )
+                screen.blit(tile_surface, position)
 ```
 
-“`enumerate()` gives us both the location in the list and the value stored
+`enumerate()` gives us both the location in the list and the value stored
 there. The row index and column become pixel coordinates after we multiply
 them by the tile size. We draw the World before the sprites in `main.py`, so
-the Player and Enemy remain visible on top of the floor and walls.”
+the Player and Enemy remain visible on top of the floor and walls.
 
-#### Minutes 21–25: Review the change before implementation
+#### Minutes 21–25: Review where each change went
 
-Summarize:
+Summarize the edits by pointing to their locations:
 
-“We will make the map data and tile drawing changes in `world.py`. We will
-keep `World.draw(screen)` as the method that paints the level. We will keep
-`world.walls` as a list of `pygame.Rect` objects, built from the wall tiles,
-so `Player.update()` can continue checking collisions. `main.py` should not
-need to know the grid's details; it still asks the World to draw and passes
-the World’s walls to the Player.”
+- The `TILE_SIZE`, `FLOOR`, and `WALL` values were added directly inside the
+  `World` class, above `__init__()`.
+- In `World.__init__()`, the old single-rectangle `self.walls` list was
+  replaced by `self.tile_map`. Tile Surfaces and `self.tile_images` were
+  added below the map. A new loop then builds `self.walls` from wall IDs.
+- In `World.draw()`, the old loop that drew gray wall rectangles was replaced
+  by a grid loop that blits the matching tile Surface at each cell's pixel
+  position.
+- `main.py` and `player.py` were not changed. `main.py` still calls
+  `world.draw(screen)`, and `Player.update()` still receives `world.walls`.
+
+The two code snippets below are the exact existing calls that continue to
+work after the `world.py` change:
+
+```python
+world.draw(screen)
+player.update(keys, dt, WIDTH, HEIGHT, world.walls)
+```
 
 ### 15-minute project implementation
 
@@ -307,7 +429,7 @@ Make the implementation in `world.py`. Keep the public interface used by the
 rest of the project: `World.draw(screen)` draws the level and `self.walls`
 contains collision rectangles.
 
-#### Minutes 0–3: Define the tile data
+#### Minutes 0-3: Define the tile data
 
 1. Add a tile size and named IDs for floor and wall in `World`.
 2. Replace the hard-coded wall list with a two-dimensional list of tile IDs.
@@ -316,7 +438,7 @@ contains collision rectangles.
 4. Keep the Player's starting tile clear and place a few wall IDs to create
    an interior obstacle.
 
-#### Minutes 3–7: Make the tile Surfaces
+#### Minutes 3-7: Make the tile Surfaces
 
 1. Create one `pygame.Surface` for the floor and one for the wall, each the
    size of a tile.
@@ -326,7 +448,7 @@ contains collision rectangles.
 4. Store the IDs and Surfaces in a dictionary such as `self.tile_images`.
    Do not load or create image files.
 
-#### Minutes 7–11: Derive walls and draw the grid
+#### Minutes 7-11: Derive walls and draw the grid
 
 1. Build `self.walls` by scanning the map. For each wall ID, create a
    `pygame.Rect` at `(column * tile_size, row * tile_size)` with one tile's
@@ -336,7 +458,7 @@ contains collision rectangles.
 3. Do not change how `main.py` calls `world.draw(screen)` or how the Player
    receives `world.walls`.
 
-#### Minutes 11–15: Run and inspect
+#### Minutes 11-15: Run and inspect
 
 Run `python main.py` and check that:
 
