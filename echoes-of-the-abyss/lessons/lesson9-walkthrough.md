@@ -275,15 +275,13 @@ wall. The outer rows and columns are walls. The interior wall pattern is
 inside rows 3 through 7, leaving the Player's starting tile at row 2,
 column 2 clear.
 
-Now explain:
-
 The World is still the right place for level data. We replaced one large,
 manually placed rectangle with many tile IDs. Next we will recreate
 `self.walls` by scanning this map and making one collision rectangle for each
 wall tile. The Player still checks `world.walls`; we do not need to change
 the Player's collision logic.
 
-Explain the coordinate conversion:
+Coordinate conversion:
 
 A tile's screen x coordinate is its column multiplied by the tile size. Its
 screen y coordinate is its row multiplied by the tile size. For example, if
@@ -291,7 +289,7 @@ tiles are 50 pixels wide, column 3 starts at x equals 150. Row 2 starts at y
 equals 100. We use the same calculation both to draw a tile and to make its
 collision rectangle.
 
-Show the coordinate expression that will be used both when drawing tiles
+Coordinate expression that will be used both when drawing tiles
 and when making wall rectangles:
 
 ```python
@@ -401,8 +399,6 @@ them by the tile size. We draw the World before the sprites in `main.py`, so
 the Player and Enemy remain visible on top of the floor and walls.
 
 #### Minutes 21–25: Review where each change went
-
-Summarize the edits by pointing to their locations:
 
 - The `TILE_SIZE`, `FLOOR`, and `WALL` values were added directly inside the
   `World` class, above `__init__()`.
