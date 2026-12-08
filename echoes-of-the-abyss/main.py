@@ -3,6 +3,7 @@ import pygame
 from pathlib import Path
 
 from player import Player
+from enemy import Enemy
 from world import World
 
 pygame.init()
@@ -27,6 +28,8 @@ adventurer_path = assets_directory / "adventurer.jpeg"
 
 # The display already exists, which convert_alpha() requires.
 player = Player(100, 100, PLAYER_SIZE, SPEED, adventurer_path)
+
+
 all_sprites = pygame.sprite.Group(player)
 
 world = World()

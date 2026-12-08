@@ -51,33 +51,6 @@ The Enemy also needs an `image` and a `rect` for the Group to draw it. It
 does not need the Player's keyboard movement or wall collision. Keep each
 class responsible for its own behavior.
 
-## Step 2: Create `enemy.py`
-
-Create a new file named `enemy.py` beside `player.py` and `world.py`. Start
-with this outline, then complete each TODO yourself:
-
-```python
-import pygame
-
-
-class Enemy(pygame.sprite.Sprite):
-    def __init__(self, x, y, size, color):
-        # TODO: Initialize the Sprite base class.
-
-        # TODO: Create a Surface of the requested size with transparency.
-        # Store it in self.image. No image file is needed for this exercise.
-
-        # TODO: Draw a visible shape on self.image using the color argument.
-
-        # TODO: Create self.rect from self.image and place it at (x, y).
-
-    def update(self, keys, dt, screen_width, screen_height, walls):
-        # TODO: Leave the enemy stationary for this first version.
-        # The method must accept these arguments because the Group passes
-        # the same frame information to every sprite in this project.
-        pass
-```
-
 ### Why create the image in memory?
 
 The Group draws a sprite's `image` Surface at its `rect` position. The
@@ -113,7 +86,7 @@ The Group does not make the Enemy behave like the Player. It calls an
 Enemy's method is currently empty. Later, the Enemy method can use its own
 logic while keeping the same arguments expected by this Group call.
 
-## Step 3: Import and create the Enemy in `main.py`
+## Step 2: Import and create the Enemy in `main.py`
 
 At the top of `main.py`, add an import beside the other project imports:
 
@@ -141,7 +114,7 @@ Replace `x`, `y`, `size`, and `color` with values that fit this project.
 `all_sprites.draw(screen)` will draw both images. You should not add a
 separate `enemy.update(...)` or `enemy.draw(...)` call to the main loop.
 
-## Step 4: Trace the frame
+## Step 3: Trace the frame
 
 Read the sprite-related lines in `main.py` in order:
 
@@ -163,7 +136,7 @@ The Group performs that repeated call for you. The two methods do not have to
 do the same thing: the Player moves from keyboard input, while this first
 Enemy remains still.
 
-## Step 5: Check your work
+## Step 4: Check your work
 
 Run the game and check that:
 

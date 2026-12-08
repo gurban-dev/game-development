@@ -1,11 +1,15 @@
 import pygame
 
-
+# The Player class is inheriting from the pygame.sprite.Sprite
+# class.
 class Player(pygame.sprite.Sprite):
     def __init__(self, x, y, size, speed, image_path):
+        # super() references the parent class.
+        # Calling Player's parent class' constructor method.
         super().__init__()
 
-        # Keep precise movement values; rect is used for drawing and collision.
+        # Keep precise movement values; rect is used for drawing
+        # and collision.
         self.position = pygame.Vector2(x, y)
         self.size = size
         self.speed = speed
@@ -59,4 +63,3 @@ class Player(pygame.sprite.Sprite):
         self.position.x = max(0, min(screen_width - self.size, self.position.x))
         self.position.y = max(0, min(screen_height - self.size, self.position.y))
         self.rect.topleft = (round(self.position.x), round(self.position.y))
-
