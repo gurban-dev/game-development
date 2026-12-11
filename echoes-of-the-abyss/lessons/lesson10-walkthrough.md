@@ -304,3 +304,48 @@ If the Enemy moves but its picture does not follow, check that
 `self.rect.x` is updated at the end of `Enemy.update()`. If it stays still,
 check that the method uses `dt`, updates `self.position.x`, and changes
 `self.direction` at both limits.
+
+## Independent project assignment: finish the Enemy
+
+Use the explanations and small examples above as references. Write the code
+yourself; this assignment gives the requirements and values but not a
+completed solution.
+
+### Your goal
+
+Finish `enemy.py` so the Enemy moves left and right between two chosen x
+positions, then add one Enemy to the existing sprite Group in `main.py`.
+Keep the Player's movement and wall collision working.
+
+### Suggested work order
+
+1. **Review the constructor.** Remove the unused `color` parameter because
+   this Enemy gets its appearance from `image_path`. Keep the existing Sprite
+   initialization, image loading, scaling, and rectangle setup unchanged.
+2. **Save movement information.** In `Enemy.__init__()`, add a `Vector2`
+   position based on the starting x and y, a speed of 80, a direction of 1,
+   and two turn-around positions 60 pixels to either side of the starting x.
+3. **Complete `Enemy.update()`.** Use the direction, speed, and `dt` to move
+   the stored x position. When it reaches the left endpoint, keep it there
+   and set direction to 1. When it reaches the right endpoint, keep it there
+   and set direction to -1. After checking both endpoints, copy the rounded
+   x position into `self.rect.x` so the Group draws the Enemy at its new
+   location. Keep the existing update parameters so the Group can call this
+   method.
+4. **Add the Enemy in `main.py`.** Immediately after the existing
+   `all_sprites` Group is created with the Player, create an Enemy using
+   x = 600, y = 100, size = 48, and `adventurer_path`. On the next line, add
+   that Enemy object to the existing `all_sprites` Group. `main.py` already
+   imports `Enemy`, so do not add another import or make a second Group.
+5. **Run the game.** Confirm that the Enemy moves between its endpoints, the
+   Player still moves and collides with walls, and both images appear through
+   the Group calls. The Enemy image uses the existing JPEG, so expect its
+   white background to remain visible.
+
+### If you finish early
+
+Make the Enemy's speed and distance between turn-around points constructor
+values instead of fixed numbers. Then add a second Enemy at x = 120, y = 500,
+with size 32, speed 50, and a 40-pixel distance on each side. Add it to the
+same Group and check that both Enemies move independently without touching
+the Player or the walls.
