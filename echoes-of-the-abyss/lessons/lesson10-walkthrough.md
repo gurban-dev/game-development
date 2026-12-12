@@ -1,56 +1,57 @@
-# Enemy: Review and Back-and-Forth Movement
+# Enemy: Review, Movement, and Wall Response
 
 In Pygame, a sprite is a game object represented by an image and a rectangle
 that gives the image's position. The Player and Enemy are sprites, and a
 sprite Group can update and draw them.
 
-## Plan
+## Teaching sequence
 
-- **Minutes 0-5:** Recap the main ideas from the previous walkthrough.
-- **Minutes 5-10:** Review the code already present in `enemy.py`.
-- **Minutes 10-35:** Learn the pieces needed to make the Enemy move back and
-  forth, then connect it to the existing sprite Group.
+- **Minutes 0–5:** Recap the previous walkthrough.
+- **Minutes 5–15:** Introduce the Enemy task and review the existing code.
+- **Minutes 15–20:** Update the Enemy setup and add it to the Group.
+- **Minutes 20–30:** Explain time-based movement and turn-around positions.
+- **Minutes 30–35:** Write the Enemy's basic left-and-right movement.
+- **Minutes 35–45:** Explain how the Enemy can detect and respond to walls.
+- **Minutes 45–50:** Add wall response and check the finished behavior.
 
-The Sprite setup, image loading, scaling, and rectangle creation are already
-in `enemy.py`. This walkthrough explains those parts, then introduces small
-code fragments for the remaining work. It does not provide the complete
-class for copying.
+The Sprite setup, image loading, scaling, and rectangle creation already
+exist in `enemy.py`. This plan builds on that code. Each explanation gives
+the concepts needed for the next short implementation period.
 
-## Minutes 0-5: Recap the previous walkthrough
+## Minutes 0–5: Recap the previous walkthrough
 
 Open `world.py` and `main.py`.
 
-“The World now describes the dungeon as a two-dimensional list. Each number
-is a tile ID, such as floor or wall. The World uses those IDs to choose a
-tile Surface and blit it at the cell's screen position. It also builds
-`self.walls` from the wall tiles, so the Player can continue checking those
-rectangles for collisions.
+The World describes the dungeon as a two-dimensional list. Each number is a
+tile ID, meaning a label that tells the game which tile type belongs in a
+grid cell. For example, `0` means floor and `1` means wall. The World uses
+these numbers to choose the matching tile Surface and draw it in the correct
+grid position. It also makes wall rectangles from the wall tiles so game
+objects can check whether they overlap a wall.
 
-Inside the `World` class, the list is called `self.walls`. In `main.py`, the
-World object is named `world`, so the code correctly accesses that same list
-as `world.walls`.
-
-“The Player and Enemy are sprites. Each sprite has an `image` for its
-appearance and a `rect` for its drawing position. The sprite Group in
-`main.py` updates and draws its members. The Group's update call passes the
-same frame information to each member, and its draw call draws each image at
-that sprite's rectangle. The World is drawn before the Group, so the sprites
-appear on top of the dungeon.”
-
-Point to the existing frame calls in `main.py`:
+Inside `World`, the wall list is named `self.walls`. In `main.py`, the World
+object is named `world`, so the game loop accesses that same list as
+`world.walls`. The Group update call passes it to every sprite's update
+method:
 
 ```python
 all_sprites.update(keys, dt, WIDTH, HEIGHT, world.walls)
-world.draw(screen)
-all_sprites.draw(screen)
 ```
 
-Explain that the Enemy's `update()` method must accept the values passed by
-`all_sprites.update(...)`, even if the Enemy does not use every value.
+The Group draw call is `all_sprites.draw(screen)`. It draws each sprite's
+`image` at its `rect` position. The World is drawn before the Group, so the
+Player and Enemy appear on top of the dungeon.
 
-## Minutes 5-10: Review the code already in `enemy.py`
+## Minutes 5–15: Introduce the Enemy task and review its current code
 
-Open `enemy.py` and read its constructor:
+Explain the goal for this session:
+
+The Enemy already loads and displays an image. Today we will give it a simple
+behavior: it moves left and right, turns around when it reaches a chosen x
+position, and turns around if a wall blocks it. It will not chase the Player.
+The Player's movement and collision behavior will stay in `player.py`.
+
+Open `enemy.py` and review the existing constructor:
 
 ```python
 class Enemy(pygame.sprite.Sprite):
@@ -62,290 +63,225 @@ class Enemy(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(topleft=(x, y))
 ```
 
-These lines are already implemented. Explain what each part does:
+Explain the code that is already there:
 
-- `class Enemy(pygame.sprite.Sprite)` makes Enemy objects usable as members
-  of the Pygame sprite Group.
-- `super().__init__()` initializes the Sprite base class. Do not add this a
-  second time.
-- `pygame.image.load(image_path).convert_alpha()` reads the image file and
-  prepares its Surface for display while preserving any transparency in the
-  source image.
-- `pygame.transform.scale(loaded_image, (size, size))` resizes the loaded
-  image to the requested width and height and stores it as `self.image`.
+- Inheriting from `pygame.sprite.Sprite` lets an Enemy object join a Pygame
+  Group. `super().__init__()` initializes the Sprite base class.
+- `pygame.image.load(image_path).convert_alpha()` loads the image and
+  prepares it for display while preserving transparency already present in
+  the source image.
+- `pygame.transform.scale(...)` resizes the loaded image to `size` by
+  `size` and stores the result as `self.image`.
 - `self.image.get_rect(topleft=(x, y))` creates a rectangle matching the
-  resized image and sets its top-left position to `(x, y)`. The Group uses
-  `self.image` and `self.rect` when it draws the Enemy.
+  resized image and places its top-left corner at `(x, y)`. The Group uses
+  the image and rectangle to draw the Enemy.
 
-Review the constructor parameters in
-`def __init__(self, x, y, size, color, image_path):`:
+Review the constructor parameters in `__init__(self, x, y, size, color,
+image_path)`. `self` is the Enemy object being set up; Python supplies it
+automatically. `x` and `y` are the starting screen coordinates of the image's
+top-left corner. `size` sets the image width and height. `image_path`
+identifies the image file to load. `color` is currently unused because the
+Enemy's appearance comes from the loaded image. We will remove `color` from
+the constructor parameter list.
 
-- `self` is the Enemy object being initialized. Python supplies it
-  automatically when a method is called on an object.
-- `x` and `y` are the image's starting screen coordinates, measured from its
-  top-left corner.
-- `size` is used for both the scaled image's width and height.
-- `image_path` identifies the image file to load. In `main.py`, the existing
-  `adventurer_path` is a `Path` value that can be passed here.
-- `color` would be useful if the class drew its own colored shape. The
-  current code loads an image instead, so `color` is unused. Remove it from
-  the constructor parameters when finishing this file; keep `image_path`.
+At the bottom of `enemy.py`, `update()` currently has a `pass` body. That
+means it does nothing, so the Enemy stays still. The Group already calls
+`update()` each time through the game loop; we will put the Enemy's movement
+and wall response in that method.
 
-At the bottom of `enemy.py`, the current update method is:
+## Minutes 15–20: Add movement state and put the Enemy in the Group
 
-```python
-def update(self, keys, dt, screen_width, screen_height, walls):
-    pass
-```
+Ask for these small changes:
 
-`pass` means this method currently does nothing, so the Enemy stays still.
-Next, we will replace `pass` with code that moves the Enemy left and right
-between two positions. When it reaches either position, it will turn around
-and move toward the other one. It will not chase the Player or handle wall
-collision in this exercise.
+1. Remove the unused `color` parameter from `Enemy.__init__()`. Keep
+   `image_path`; the image file provides the Enemy's appearance.
+2. After the existing `self.rect` assignment in `Enemy.__init__()`, add a
+   movement position using `pygame.Vector2(x, y)`, a speed of `80`, a
+   direction of `1`, and two turn-around x positions 60 pixels to either
+   side of the starting x.
+3. In `main.py`, immediately after the existing Group is created with the
+   Player, create an Enemy with x = 200, y = 200, size = 48, and
+   `adventurer_path`. Add that object to the same `all_sprites` Group.
 
-## Minutes 10-15: Set the Enemy's movement direction and limits
+The start position is chosen to make the wall response visible. The Enemy's
+image begins at x = 200 and is 48 pixels wide, so its right edge begins at
+x = 248. A wall tile begins at x = 300 on the same horizontal row. As the
+Enemy moves right, it will reach that wall. The map has open floor to its
+left, where it can turn around and move again.
 
-The current Enemy has a rectangle for drawing. A `pygame.Rect` keeps
-whole-pixel coordinates. Smooth movement can produce a decimal amount each
-frame: for example, at 60 frames per second a speed of 80 pixels per second
-moves about 1.33 pixels per frame. If we rounded every 1.33-pixel step
-immediately, some of the small movement would be lost. We keep the more
-precise x and y values in `self.position` and copy a rounded value into
-`self.rect` for drawing.
+The Enemy uses the existing JPEG at `adventurer_path`, so no new image is
+needed. Its white background remains visible because JPEG stores no
+per-pixel transparency; `convert_alpha()` preserves source transparency but
+does not remove a white background.
 
-We use `pygame.Vector2(x, y)` because the Enemy's position has two
-coordinates, x and y, and the Vector2 can store decimal values for both. It
-is useful when an object's position changes by time-based or directional
-steps like this. A Vector2 is not required for every object: for a stationary
-object, or one that only moves by whole pixels, a `Rect` alone can be enough.
+## Minutes 20–30: Explain time-based movement and turn-around positions
 
-We also need a speed, a direction, and two x positions where the Enemy
-turns around. `x` is the image's left edge. If the Enemy starts at `x = 600`,
-the two turn-around positions will be `540` (`600 - 60`) and `660`
-(`600 + 60`). When the left edge reaches 540, the Enemy turns right; when it
-reaches 660, it turns left. These are chosen movement endpoints, not walls.
+The Group calls `Enemy.update()` once each frame. A frame is one complete
+game-loop cycle: the game reads input, updates objects, draws the scene, and
+shows the new screen. At 60 frames per second, this cycle happens about 60
+times each second.
 
-We have to add these attributes inside `Enemy.__init__()`, after the
-existing `self.rect` assignment:
-
-```python
-self.position = pygame.Vector2(x, y)
-self.speed = 80
-self.direction = 1
-self.left_limit = x - 60
-self.right_limit = x + 60
-```
-
-Explain the roles:
-
-- `self.position` keeps the Enemy's x and y location, including decimal
-  amounts so small steps are not rounded away before they accumulate.
-- `self.speed` is the movement rate in pixels per second. With a value of 80
-  and a frame lasting 1/60 of a second, the Enemy moves about 1.33 pixels
-  during that frame before any turn-around adjustment.
-- `self.direction` is `1` while moving right and `-1` while moving left.
-- `self.left_limit` and `self.right_limit` are the x coordinates of the
-  Enemy image's left edge at its two turn-around points. With the example
-  start x of 600, they are 540 and 660. The image itself extends to the right
-  from each of those positions by its 48-pixel width.
-
-Use a starting position such as `x = 600` and `y = 100`, with a size of 48.
-Here, `(600, 100)` is the image's top-left corner. The Enemy's top-left x
-position moves between 540 and 660. With a 48-pixel width, its right edge
-can reach x = 708, which is still inside the 800-pixel-wide display. Its top
-stays at y = 100 and its bottom at y = 148. The wall tiles in the current
-map start at y = 150, so this example's 48-pixel-high image stays just above
-them while it moves. These coordinates are chosen so the Enemy does not
-overlap a wall during this simple movement.
-
-## Minutes 15-25: Understand the update method
-
-The method is named `update()` because the Group calls it once each frame.
-A frame is one complete pass through the game loop: the game reads input,
-updates its objects, draws the scene, and shows the finished screen. At 60
-frames per second, this complete cycle happens about 60 times each second.
-Keep the method's five parameters after `self` so it matches the call in
-`main.py`:
+Keep the update method's parameters in the same order as the Group call:
 
 ```python
 def update(self, keys, dt, screen_width, screen_height, walls):
 ```
 
-For this left-and-right movement:
+Explain each parameter:
 
-- `self` is the Enemy being moved.
-- `dt` is the time since the previous frame. Use it so movement speed does
-  not depend on how many frames the computer draws per second.
-- `keys` contains the keyboard state, but this Enemy does not respond to
-  keyboard input.
-- `screen_width` and `screen_height` give the screen dimensions. This Enemy
-  does not use them to choose where to turn. It turns at the two x positions
-  stored in `self.left_limit` and `self.right_limit` instead.
-- `walls` is a list of `pygame.Rect` objects. Each rectangle marks the
-  position and size of a solid wall tile. The Player checks whether its own
-  rectangle overlaps any of them. This first Enemy does not check its
-  rectangle against the wall rectangles. Its example position and movement
-  are chosen to stay above the wall tiles, as described earlier.
+| Parameter | What it contains | Use for this Enemy |
+| --- | --- | --- |
+| `self` | The particular Enemy object being updated. Python supplies it automatically. | Read and update this Enemy's position, direction, and rectangle. |
+| `keys` | The current keyboard state from `pygame.key.get_pressed()`. | Unused because this Enemy does not respond to keyboard input. |
+| `dt` | Time in seconds since the previous frame. | Used to move at a consistent speed across frame rates. |
+| `screen_width` | Screen width in pixels, passed as `WIDTH`. | Unused; the Enemy turns at its own chosen x positions. |
+| `screen_height` | Screen height in pixels, passed as `HEIGHT`. | Unused; this Enemy does not move vertically. |
+| `walls` | The `world.walls` list of wall `pygame.Rect` objects. | Used to check whether the Enemy overlaps a wall. |
 
-Explain the movement calculation as three small steps. First, advance the
-stored x position by direction times speed times elapsed time:
+In the movement expression, direction is multiplied by speed and elapsed
+time. A positive direction moves toward larger x values, to the right. A
+negative direction moves toward smaller x values, to the left. Multiplying
+by `dt` makes the distance depend on time, not on the number of update calls.
+
+The Enemy keeps its movement location in `self.position`, a `pygame.Vector2`.
+That position can hold decimal amounts such as 0.8 pixels. The `pygame.Rect`
+uses whole-pixel coordinates for drawing and collision. Keep the decimal
+movement in `self.position`, then round its x value when copying it into
+`self.rect.x`.
+
+The turn-around positions are the x coordinates of the Enemy image's left
+edge. With a start x of 200 and a distance of 60, the left turn-around
+position is 140 and the right one is 260. At the left position, set the
+direction to `1` so the next movement goes right. At the right position, set
+the direction to `-1` so the next movement goes left. Clamp the position to
+the endpoint when it reaches or passes it, so it does not drift beyond the
+chosen range.
+
+Show the movement expression as a fragment, not as a complete method:
 
 ```python
 self.position.x += self.direction * self.speed * dt
 ```
 
-Next, compare that x position with the left and right limits. At the left
-limit, keep the Enemy on the limit and point it right. We assign `1` because
-the movement calculation adds `self.speed * dt` when direction is positive,
-so the Enemy will move toward larger x coordinates, which is to the right:
+Then ask for the two endpoint checks and the final update to `self.rect.x`.
+
+## Minutes 30–35: Write the basic movement
+
+Have the learner replace the `pass` line in `Enemy.update()` with the basic
+movement behavior:
+
+- Move `self.position.x` by direction times speed times `dt`.
+- If the x position reaches or passes the left endpoint, clamp it there and
+  set direction to `1`.
+- Otherwise, if it reaches or passes the right endpoint, clamp it there and
+  set direction to `-1`.
+- Copy the rounded x position to `self.rect.x`.
+
+At this intermediate point, the Enemy may move into the wall. That is
+expected for this step. The next explanation adds the wall check before the
+movement is considered complete.
+
+## Minutes 35–45: Explain wall checking and reversing at a wall
+
+The `walls` parameter is a list of rectangles created from wall tiles in
+`world.py`. Each rectangle marks the location and size of one solid tile.
+The Player uses `self.rect.colliderect(wall)` to find out whether its own
+rectangle overlaps a wall rectangle. We will use the same check for the
+Enemy.
+
+Explain the order of the wall response:
+
+1. Save the Enemy's x position before attempting to move. This is the
+   previous safe position.
+2. Apply this frame's horizontal movement and update `self.rect.x` so the
+   rectangle represents the proposed new position.
+3. Check the proposed rectangle against each rectangle in `walls` using
+   `self.rect.colliderect(wall)`.
+4. If they overlap, restore the saved x position and restore `self.rect.x`.
+   Then reverse direction by multiplying `self.direction` by `-1`.
+5. Continue to check the two turn-around positions and sync the rectangle
+   after any adjustment.
+
+The overlap check returns `True` when the two rectangles share any area. We
+restore the previous x position so the Enemy does not remain inside the wall.
+Reversing direction makes it move away from the wall during the next frame.
+
+Show only the core collision response:
 
 ```python
-if self.position.x <= self.left_limit:
-    self.position.x = self.left_limit
-    self.direction = 1
+if self.rect.colliderect(wall):
+    self.position.x = previous_x
+    self.rect.x = round(self.position.x)
+    self.direction *= -1
+    break
 ```
 
-At the right limit, keep it on the limit and point it left. We assign `-1`
-because multiplying the movement by a negative direction makes x decrease,
-so the Enemy moves back toward the left. This should be the `elif` case
-following the left-limit check:
+Explain that `previous_x` must be saved before movement. If it is saved after
+the attempted movement, it will not be a safe position to restore. The
+`break` stops checking more walls after the Enemy has already found an
+overlap and reversed.
+
+## Minutes 45–50: Add the wall response and check the result
+
+Have the learner add the wall-response steps to `Enemy.update()`:
+
+1. Before changing the position, save the current x value in `previous_x`.
+2. After moving and updating `self.rect.x`, loop through the `walls`
+   parameter.
+3. For each wall, check for overlap with `self.rect.colliderect(wall)`.
+4. When overlap occurs, restore the saved x value, sync the rectangle, flip
+   the direction, and stop checking the remaining walls for this frame.
+5. Keep the endpoint checks and final rectangle sync so the Enemy also stays
+   within its chosen x range.
+
+Run `python main.py` and check that the Enemy moves toward the wall, stops
+before entering it, turns around, and can move back toward its left endpoint.
+Also check that the Player still moves and collides with the dungeon walls,
+and that both objects are drawn through the existing Group calls.
+
+## Reference implementation
+
+Use this only after writing the changes above, to compare the result. The
+constructor removes the unused `color` parameter and stores movement state.
+The update method first tries movement, checks for a wall, restores the last
+safe x position and reverses if blocked, then enforces the two x endpoints.
 
 ```python
-elif self.position.x >= self.right_limit:
-    self.position.x = self.right_limit
-    self.direction = -1
+import pygame
+
+
+class Enemy(pygame.sprite.Sprite):
+    def __init__(self, x, y, size, image_path):
+        super().__init__()
+
+        loaded_image = pygame.image.load(image_path).convert_alpha()
+        self.image = pygame.transform.scale(loaded_image, (size, size))
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+        self.position = pygame.Vector2(x, y)
+        self.speed = 80
+        self.direction = 1
+        self.left_limit = x - 60
+        self.right_limit = x + 60
+
+    def update(self, keys, dt, screen_width, screen_height, walls):
+        previous_x = self.position.x
+        self.position.x += self.direction * self.speed * dt
+        self.rect.x = round(self.position.x)
+
+        for wall in walls:
+            if self.rect.colliderect(wall):
+                self.position.x = previous_x
+                self.rect.x = round(self.position.x)
+                self.direction *= -1
+                break
+
+        if self.position.x <= self.left_limit:
+            self.position.x = self.left_limit
+            self.direction = 1
+        elif self.position.x >= self.right_limit:
+            self.position.x = self.right_limit
+            self.direction = -1
+
+        self.rect.x = round(self.position.x)
 ```
-
-Finally, copy the rounded x position to the rectangle:
-
-```python
-self.rect.x = round(self.position.x)
-```
-
-`self.position.x` can contain a decimal value because it accumulates the
-Enemy's small movement steps. A `pygame.Rect` uses whole-pixel coordinates.
-`round(value)` is Python's built-in function for returning the nearest whole
-number when called with one number. For example, `round(4.7)` returns `5`.
-Here, `round(self.position.x)` converts the current x position to a whole
-number before storing it in `self.rect.x`. In `main.py`, the Group is drawn
-with this call:
-
-```python
-all_sprites.draw(screen)
-```
-
-For each sprite, the Group uses its `image` and `rect`. For the Enemy, that
-is conceptually like drawing it with:
-
-```python
-screen.blit(enemy.image, enemy.rect)
-```
-
-The rectangle supplies the image's drawing position. The Group does not use
-`self.position`, which is just the Enemy's movement data. Updating
-`self.rect.x` keeps the visible image aligned with that movement position
-while preserving the decimal value in `self.position` for the next update.
-
-Add these fragments inside `Enemy.update()` in the order described; do not
-replace the whole class with a completed solution.
-
-## Minutes 25-30: Add the Enemy to the existing Group
-
-`main.py` already imports `Enemy` and creates `all_sprites` with the Player.
-Find the existing line that creates `all_sprites` with the Player.
-Immediately after that line, write a line that creates an Enemy named
-`enemy`. Pass these values to its constructor in this order: `x = 600`,
-`y = 100`, `size = 48`, and `image_path = adventurer_path`. The existing
-variable is spelled `adventurer_path` and contains the image file path. As
-we finish the constructor, we will remove `color` from its parameter list.
-The Enemy gets its appearance from the loaded image, and the current code
-does not use `color` to draw or change that image. After removing the unused
-parameter, we do not need to pass a color value when we create the Enemy.
-
-On the next line, write code that adds the `enemy` object to the existing
-`all_sprites` Group. Creating the Enemy and adding it to the Group are two
-separate steps: the first line makes the object, and the next line registers
-it with the Group. No new image file is needed; this example reuses
-`adventurer_path`. Its JPEG has no transparency channel. The white background
-is stored as ordinary, fully visible image pixels. `convert_alpha()` keeps
-transparency when the source image has it; it does not make a JPEG's white
-pixels transparent or remove the background.
-
-Once the Enemy is in `all_sprites`, the existing call in `main.py`:
-
-```python
-all_sprites.update(keys, dt, WIDTH, HEIGHT, world.walls)
-```
-
-makes the Group call `update(keys, dt, WIDTH, HEIGHT, world.walls)` on each
-sprite it contains, including the Enemy. These are the frame arguments: the
-current keyboard state, elapsed time, screen width and height, and wall
-rectangles. The Enemy's `update()` method accepts them, and uses `dt` for its
-left-and-right movement.
-
-The existing call `all_sprites.draw(screen)` makes the Group draw every
-member's `image` at its `rect` position, including the Enemy's image. We
-don't need to add separate `enemy.update()` or `enemy.draw()` calls to the
-main loop. The Group already handles both for every member, which is why we
-add the Enemy to the Group.
-
-## Minutes 30-35: Check the finished behavior
-
-Run `python main.py` and check that:
-
-- the Player still moves and collides with the dungeon walls;
-- the Enemy appears at its starting position;
-- the Enemy moves left and right between its limits;
-- the image follows the Enemy's rectangle;
-- the Group updates and draws both sprites.
-
-If the Enemy moves but its picture does not follow, check that
-`self.rect.x` is updated at the end of `Enemy.update()`. If it stays still,
-check that the method uses `dt`, updates `self.position.x`, and changes
-`self.direction` at both limits.
-
-## Independent project assignment: finish the Enemy
-
-Use the explanations and small examples above as references. Write the code
-yourself; this assignment gives the requirements and values but not a
-completed solution.
-
-### Your goal
-
-Finish `enemy.py` so the Enemy moves left and right between two chosen x
-positions, then add one Enemy to the existing sprite Group in `main.py`.
-Keep the Player's movement and wall collision working.
-
-### Suggested work order
-
-1. **Review the constructor.** Remove the unused `color` parameter because
-   this Enemy gets its appearance from `image_path`. Keep the existing Sprite
-   initialization, image loading, scaling, and rectangle setup unchanged.
-2. **Save movement information.** In `Enemy.__init__()`, add a `Vector2`
-   position based on the starting x and y, a speed of 80, a direction of 1,
-   and two turn-around positions 60 pixels to either side of the starting x.
-3. **Complete `Enemy.update()`.** Use the direction, speed, and `dt` to move
-   the stored x position. When it reaches the left endpoint, keep it there
-   and set direction to 1. When it reaches the right endpoint, keep it there
-   and set direction to -1. After checking both endpoints, copy the rounded
-   x position into `self.rect.x` so the Group draws the Enemy at its new
-   location. Keep the existing update parameters so the Group can call this
-   method.
-4. **Add the Enemy in `main.py`.** Immediately after the existing
-   `all_sprites` Group is created with the Player, create an Enemy using
-   x = 600, y = 100, size = 48, and `adventurer_path`. On the next line, add
-   that Enemy object to the existing `all_sprites` Group. `main.py` already
-   imports `Enemy`, so do not add another import or make a second Group.
-5. **Run the game.** Confirm that the Enemy moves between its endpoints, the
-   Player still moves and collides with walls, and both images appear through
-   the Group calls. The Enemy image uses the existing JPEG, so expect its
-   white background to remain visible.
-
-### If you finish early
-
-Make the Enemy's speed and distance between turn-around points constructor
-values instead of fixed numbers. Then add a second Enemy at x = 120, y = 500,
-with size 32, speed 50, and a 40-pixel distance on each side. Add it to the
-same Group and check that both Enemies move independently without touching
-the Player or the walls.
