@@ -1,18 +1,50 @@
 # Beyond the Screen: World Coordinates and a Following Camera
 
+## Read-aloud review: Enemy movement limits
+
+Before we begin the camera demonstration, let's review how the Enemy is kept
+between two horizontal positions. In `enemy.py`, these two lines set the
+positions using the Enemy's starting x coordinate:
+
+```python
+self.left_limit = x - 60
+self.right_limit = x + 60
+```
+
+The variable `x` is the Enemy image's starting left edge. If the Enemy starts
+at x = 200, its left limit is 140 and its right limit is 260. That gives the
+Enemy a 120-pixel range, with its starting position in the middle. These
+limits refer to the Enemy's left edge, the x value stored in
+`self.position.x`.
+
+In `update`, the Enemy first moves horizontally using its direction, speed,
+and the time since the previous frame. Then it checks whether its x position
+has reached or passed either limit. The `<=` check means at or to the left
+of the left limit. When that happens, the code sets the position exactly to
+the left limit and sets `self.direction` to `1`. A direction of `1` makes
+the next movement go right. The `>=` check means at or to the right of the
+right limit. When that happens, the code sets the position exactly to the
+right limit and sets the direction to `-1`, so the next movement goes left.
+
+Setting the position exactly to the limit prevents the Enemy from drifting
+past the allowed range, even if one update moves it slightly beyond the
+limit. The `elif` means the right-limit check is only considered when the
+left-limit condition was false. Together, these checks make the Enemy move
+back and forth between its two set positions.
+
 ## Teaching sequence
 
-- **Minutes 0–5:** Recap how the Player, World, and sprite Group work together.
-- **Minutes 5–15:** Introduce world coordinates, screen coordinates, and the camera task.
-- **Minutes 15–20:** Give the World its dimensions and separate them from the window size.
-- **Minutes 20–30:** Explain camera offsets and how `Surface.blit` places a world image on screen.
-- **Minutes 30–35:** Change the World drawing method to accept the camera offset.
-- **Minutes 35–45:** Explain following and clamping the camera, and keep Player movement in the World.
-- **Minutes 45–50:** Connect the camera to the main loop and check the scrolling result.
+- **Minutes 0-5:** Recap how the Player, World, and sprite Group work together.
+- **Minutes 5-15:** Introduce world coordinates, screen coordinates, and the camera task.
+- **Minutes 15-20:** Give the World its dimensions and separate them from the window size.
+- **Minutes 20-30:** Explain camera offsets and how `Surface.blit` places a world image on screen.
+- **Minutes 30-35:** Change the World drawing method to accept the camera offset.
+- **Minutes 35-45:** Explain following and clamping the camera, and keep Player movement in the World.
+- **Minutes 45-50:** Connect the camera to the main loop and check the scrolling result.
 
-This walkthrough builds on the Player movement and World collision work from the previous lessons. The level already measures 800 by 600 pixels: it has 16 columns and 12 rows, with each tile 50 pixels wide and high. The window currently has the same dimensions, so there is no extra part of the level to reveal by scrolling. To make the camera movement visible without rewriting the dungeon map, this lesson makes the window 600 by 400 while leaving the level at 800 by 600.
+This walkthrough builds on the Player movement and World collision work from the previous demonstrations. The level measures 800 by 600 pixels: it has 16 columns and 12 rows, with each tile 50 pixels wide and high. The window currently has the same dimensions, so there is no extra part of the level to reveal by scrolling. In this demonstration, we'll make the window 600 by 400 pixels and keep the dungeon at 800 by 600 pixels. This lets the camera reveal different parts of the existing dungeon as the Player moves.
 
-## Minutes 0–5: Recap the previous walkthrough
+## Minutes 0-5: Recap the previous walkthrough
 
 Open `player.py`, `world.py`, and `main.py`.
 
@@ -20,12 +52,12 @@ The Player has an image in `self.image` and a rectangle in `self.rect`. The rect
 
 Explain that the next change keeps those responsibilities. Player and Enemy movement and wall collision continue to use locations in the dungeon. The camera changes where the dungeon and sprites appear in the window; it does not move the Player or Enemy through the dungeon or move the wall rectangles. The Group can still update its sprites, while drawing needs an offset-aware loop so every sprite appears in the correct screen location.
 
-## Minutes 5–15: Introduce the camera task
+## Minutes 5-15: Introduce the camera task
 
 Explain the two coordinate systems using the existing dimensions:
 
 - A **World coordinate** is a location in the whole dungeon. The Player's `self.position`, the Player's collision rectangle, and the wall rectangles use World coordinates. The dungeon begins at `(0, 0)` and extends to `(800, 600)`.
-- A **screen coordinate** is a location inside the visible window. The window for this lesson is 600 pixels wide and 400 pixels high. Its top-left corner is `(0, 0)`.
+- A **screen coordinate** is a location inside the visible window. The window for this demonstration is 600 pixels wide and 400 pixels high. Its top-left corner is `(0, 0)`.
 - A **camera offset** says how far the visible window has moved from the top-left corner of the dungeon. If the camera offset is `(100, 50)`, a World location `(300, 200)` is drawn at screen location `(200, 150)`.
 
 The conversion is:
@@ -38,7 +70,7 @@ The camera follows the Player by choosing an offset that puts the Player near th
 
 Point out the reason the current game cannot scroll yet: `WIDTH` and `HEIGHT` are both the window size and the values used to keep the Player inside the visible area. Also, `World.draw(screen)` draws each tile at its unshifted World location. We will give the World its own dimensions, keep the Player inside those World dimensions, and subtract the camera offset only when drawing.
 
-## Minutes 15–20: Give the World its dimensions
+## Minutes 15-20: Give the World its dimensions
 
 In `world.py`, inside `World.__init__`, add the World dimensions after `self.tile_map` has been assigned. The map has 12 rows and each row has 16 tile IDs; each tile is 50 pixels across and high.
 
@@ -51,7 +83,7 @@ self.height = len(self.tile_map) * self.TILE_SIZE
 
 In `main.py`, the World is already created with `world = World()`. We will use `world.width` and `world.height` for movement limits. The window dimensions will instead describe only the visible portion of the level.
 
-## Minutes 20–30: Explain camera offsets and drawing
+## Minutes 20-30: Explain camera offsets and drawing
 
 `pygame.Vector2` can store the camera's x and y offset together, and its components can hold fractional values. The camera offset is a viewing position, not a new Player position. For example:
 
@@ -75,7 +107,7 @@ screen.blit(sprite.image, screen_rect)
 
 `Rect.move` returns a new rectangle. It does not change `sprite.rect`, so the Player's World location and wall collision checks remain intact. The Group can still update all its members; only its built-in drawing call is replaced with the offset-aware loop.
 
-## Minutes 30–35: Draw the World through the camera
+## Minutes 30-35: Draw the World through the camera
 
 In `world.py`, change the method header from `def draw(self, screen):` to `def draw(self, screen, camera_offset):`. Inside the nested tile loops, keep the existing tile lookup and World position calculation. Before calling `screen.blit`, subtract the rounded camera coordinates from the tile's x and y values.
 
@@ -91,7 +123,7 @@ Use `world_x` and `world_y` for the tile's location before the camera shift. Rou
 
 Have the learner update `World.draw` and its call site only after the method accepts `camera_offset`; the main loop will pass the offset in the last implementation step.
 
-## Minutes 35–45: Explain following the Player and preserving World positions
+## Minutes 35-45: Explain following the Player and preserving World positions
 
 The camera should follow the Player's center. If the window is 600 by 400, its center is `(300, 200)`. Subtracting half the window size from the Player's center gives the offset that would place the Player in the middle:
 
@@ -118,7 +150,7 @@ self.position.x = max(0, min(world_width - self.size, self.position.x))
 self.position.y = max(0, min(world_height - self.size, self.position.y))
 ```
 
-## Minutes 45–50: Connect the camera and check the result
+## Minutes 45-50: Connect the camera and check the result
 
 In `main.py`, make these changes in order:
 

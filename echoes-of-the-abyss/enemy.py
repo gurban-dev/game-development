@@ -41,7 +41,16 @@ class Enemy(pygame.sprite.Sprite):
         # patrols.
 
     def update(self, keys, dt, screen_width, screen_height, walls):
+        previous_x = self.position.x
         self.position.x += self.direction * self.speed * dt
+        self.rect.x = round(self.position.x)
+
+        for wall in walls:
+            if self.rect.colliderect(wall):
+                self.position.x = previous_x
+                self.rect.x = round(self.position.x)
+                self.direction *= -1
+                break
 
         # For the enemy to be located at the same location or
         # left of the left_limit, the enemy's x-position, it
@@ -54,3 +63,5 @@ class Enemy(pygame.sprite.Sprite):
             self.position.x = self.right_limit
 
             self.direction = -1
+
+        self.rect.x = round(self.position.x)

@@ -11,6 +11,7 @@ pygame.init()
 WIDTH = 800
 HEIGHT = 600
 PLAYER_SIZE = 64
+ENEMY_SIZE = 48
 SPEED = 200
 
 BACKGROUND_COLOR = (18, 20, 32)
@@ -25,11 +26,13 @@ clock = pygame.time.Clock()
 # Resolve the asset beside this script, independent of the launch directory.
 assets_directory = Path(__file__).parent / "lessons" / "assets"
 adventurer_path = assets_directory / "adventurer.jpeg"
+enemy_path = assets_directory / "enemy.png"
 
 # The display already exists, which convert_alpha() requires.
 player = Player(100, 100, PLAYER_SIZE, SPEED, adventurer_path)
+enemy = Enemy(200, 200, ENEMY_SIZE, SPEED, enemy_path)
 
-all_sprites = pygame.sprite.Group(player)
+all_sprites = pygame.sprite.Group(player, enemy)
 
 world = World()
 

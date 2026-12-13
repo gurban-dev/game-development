@@ -1,26 +1,63 @@
 # Collision Without Cheating: Enemy Movement and Player Wall Sliding
 
+## Read-aloud review: Enemy movement and wall collision
+
+Before we begin, let us review how the Enemy tries to move and responds when
+a wall is in its way. Here is the code in `Enemy.update()`:
+
+```python
+previous_x = self.position.x
+self.position.x += self.direction * self.speed * dt
+self.rect.x = round(self.position.x)
+
+for wall in walls:
+    if self.rect.colliderect(wall):
+        self.position.x = previous_x
+        self.rect.x = round(self.position.x)
+        self.direction *= -1
+        break
+```
+
+First, `previous_x` remembers the Enemy's x position before this movement
+attempt. The next line adds this frame's movement to that position.
+`self.direction` tells whether the Enemy is moving left or right, `self.speed`
+sets its movement rate, and `dt` is the time in seconds since the previous
+frame. Multiplying by `dt` makes the distance depend on elapsed time.
+
+The Enemy keeps its movement position in `self.position`, which can store
+fractional values. Its `self.rect` is the whole-pixel rectangle used for
+drawing and collision checks, so `round(self.position.x)` copies the updated
+x location into the rectangle as an integer.
+
+The `for` loop checks each rectangle in `walls`, the wall rectangles made by
+the World. `self.rect.colliderect(wall)` is true if the Enemy's proposed
+rectangle overlaps that wall. If it does, the code restores the saved x
+position and updates the rectangle to match. Then `self.direction *= -1`
+changes rightward movement to leftward, or leftward movement to rightward.
+`break` ends the wall loop because the Enemy has already found a wall and
+handled the collision for this update.
+
 In Pygame, a sprite is a game object represented by an image and a rectangle
 that gives the image's position. The Player and Enemy are sprites, and a
 sprite Group can update and draw them.
 
 ## Teaching sequence
 
-- **Minutes 0–5:** Recap the previous walkthrough.
-- **Minutes 5–15:** Introduce the Enemy task and review the existing code.
-- **Minutes 15–20:** Update the Enemy setup and add it to the Group.
-- **Minutes 20–30:** Explain time-based movement and turn-around positions.
-- **Minutes 30–35:** Write the Enemy's basic left-and-right movement.
-- **Minutes 35–45:** Explain how the Enemy can detect and respond to walls.
-- **Minutes 45–50:** Add wall response and check the finished behavior.
-- **Minutes 50–60:** Review how the Player resolves movement one axis at a time and why that allows wall sliding.
-- **Minutes 60–70:** Refactor the Player's collision code into a helper and verify that it prevents penetration while allowing sliding.
+- **Minutes 0-5:** Recap the previous walkthrough.
+- **Minutes 5-15:** Introduce the Enemy task and review the existing code.
+- **Minutes 15-20:** Update the Enemy setup and add it to the Group.
+- **Minutes 20-30:** Explain time-based movement and turn-around positions.
+- **Minutes 30-35:** Write the Enemy's basic left-and-right movement.
+- **Minutes 35-45:** Explain how the Enemy can detect and respond to walls.
+- **Minutes 45-50:** Add wall response and check the finished behavior.
+- **Minutes 50-60:** Review how the Player resolves movement one axis at a time and why that allows wall sliding.
+- **Minutes 60-70:** Refactor the Player's collision code into a helper and verify that it prevents penetration while allowing sliding.
 
 The Sprite setup, image loading, scaling, and rectangle creation already
 exist in `enemy.py`. This plan builds on that code. Each explanation gives
 the concepts needed for the next short implementation period.
 
-## Minutes 0–5: Recap the previous walkthrough
+## Minutes 0-5: Recap the previous walkthrough
 
 Open `world.py` and `main.py`.
 
@@ -44,7 +81,7 @@ The Group draw call is `all_sprites.draw(screen)`. It draws each sprite's
 `image` at its `rect` position. The World is drawn before the Group, so the
 Player and Enemy appear on top of the dungeon.
 
-## Minutes 5–15: Introduce the Enemy task and review its current code
+## Minutes 5-15: Introduce the Enemy task and review its current code
 
 Explain the goal for this session:
 
@@ -93,7 +130,7 @@ means it does nothing, so the Enemy stays still. The Group already calls
 `update()` each time through the game loop; we will put the Enemy's movement
 and wall response in that method.
 
-## Minutes 15–20: Add movement state and put the Enemy in the Group
+## Minutes 15-20: Add movement state and put the Enemy in the Group
 
 Ask for these small changes:
 
@@ -118,7 +155,7 @@ needed. Its white background remains visible because JPEG stores no
 per-pixel transparency; `convert_alpha()` preserves source transparency but
 does not remove a white background.
 
-## Minutes 20–30: Explain time-based movement and turn-around positions
+## Minutes 20-30: Explain time-based movement and turn-around positions
 
 The Group calls `Enemy.update()` once each frame. A frame is one complete
 game-loop cycle: the game reads input, updates objects, draws the scene, and
@@ -169,7 +206,7 @@ self.position.x += self.direction * self.speed * dt
 
 Then ask for the two endpoint checks and the final update to `self.rect.x`.
 
-## Minutes 30–35: Write the basic movement
+## Minutes 30-35: Write the basic movement
 
 Have the learner replace the `pass` line in `Enemy.update()` with the basic
 movement behavior:
@@ -185,7 +222,7 @@ At this intermediate point, the Enemy may move into the wall. That is
 expected for this step. The next explanation adds the wall check before the
 movement is considered complete.
 
-## Minutes 35–45: Explain wall checking and reversing at a wall
+## Minutes 35-45: Explain wall checking and reversing at a wall
 
 The `walls` parameter is a list of rectangles created from wall tiles in
 `world.py`. Each rectangle marks the location and size of one solid tile.
@@ -225,7 +262,7 @@ the attempted movement, it will not be a safe position to restore. The
 `break` stops checking more walls after the Enemy has already found an
 overlap and reversed.
 
-## Minutes 45–50: Add the wall response and check the result
+## Minutes 45-50: Add the wall response and check the result
 
 Have the learner add the wall-response steps to `Enemy.update()`:
 
@@ -243,80 +280,14 @@ before entering it, turns around, and can move back toward its left endpoint.
 Also check that the Player still moves and collides with the dungeon walls,
 and that both objects are drawn through the existing Group calls.
 
-## Minutes 50–60: Review axis-by-axis collision and wall sliding
+## Complete project source after the walkthrough
 
-Open `player.py` and find the movement section inside `Player.update()`. The
-Player already handles the horizontal and vertical directions in separate
-steps. It saves the old x position, applies the x movement, updates
-`self.rect`, and checks that rectangle against each wall with
-`self.rect.colliderect(wall)`. If the rectangle overlaps a wall, it restores
-the old x position. It then performs the equivalent steps for y.
+The following are the complete contents of the project files changed in this
+walkthrough. `world.py` does not need to change; it already creates the wall
+rectangles used by both sprites. The Player code includes the axis-resolution
+helper so the Player can stop at a wall while continuing to move along it.
 
-Explain why the order matters. Suppose the Player presses Right and Down
-while standing beside a vertical wall. The x step tries to move right and
-detects the wall, so it restores x. The y step then tries to move down while
-keeping x in place. If that path is clear, the Player moves down along the
-wall. This is wall sliding. If the code instead tried both directions at
-once and rejected the entire movement whenever any wall overlapped, pressing
-Right and Down near that wall could stop the Player completely.
-
-`self.rect` is the rectangle used for the overlap check. `colliderect(wall)`
-returns `True` when the Player rectangle and a wall rectangle overlap. Saving
-the old coordinate before each axis attempt gives the code a safe location
-to restore when a collision occurs. Updating the rectangle after each move
-ensures the next collision check uses the proposed position, including the
-successful movement on the other axis.
-
-The current code repeats this same sequence for x and y. Refactor it into a
-small helper method so each axis uses one shared collision-resolution path.
-The helper will receive the amount to move, the axis name (`"x"` or `"y"`),
-and the wall list. It will save and change only that coordinate, synchronize
-`self.rect`, then restore that coordinate if a wall overlap occurs. Calling
-the helper once for x and once for y preserves wall sliding.
-
-Show the intended calls inside `Player.update()`:
-
-```python
-self._move_axis(direction.x * self.speed * dt, "x", walls)
-self._move_axis(direction.y * self.speed * dt, "y", walls)
-```
-
-Explain that these calls belong after the direction vector has been
-normalized and before the existing screen-boundary clamp. The x call must
-come before the y call, and the clamp remains at the end of `update()`.
-
-## Minutes 60–70: Refactor and check Player collision resolution
-
-Have the learner make the following change in `player.py`:
-
-1. In `Player.update()`, replace the existing block beginning with
-   `previous_x = self.position.x` and ending after the y-axis wall loop with
-   the two `_move_axis(...)` calls shown above.
-2. Add a `def _move_axis(self, amount, axis, walls):` method inside the
-   `Player` class, after `update()`.
-3. In the helper, save the current coordinate for the requested axis, add
-   `amount` to that coordinate, and update `self.rect.topleft` by rounding
-   both coordinates in `self.position`.
-4. Check each wall with `self.rect.colliderect(wall)`. On overlap, restore
-   the saved coordinate for that axis, update `self.rect.topleft` again,
-   and stop checking walls for this movement attempt.
-5. Leave the final screen-boundary clamp in `update()` after both helper
-   calls.
-
-Run `python main.py`. Walk toward a vertical wall while holding a direction
-along the wall. The Player should stop moving into the wall but continue
-along it. Repeat at a horizontal wall. Try moving diagonally into a corner:
-the Player should not pass through either wall. If the Player gets stuck
-when pressing into a wall diagonally, check that x and y are resolved in
-separate helper calls. If the Player appears inside a wall, check that the
-rectangle is updated before `colliderect` and restored after an overlap.
-
-## Reference implementation
-
-Use this only after writing the changes above, to compare the result. The
-constructor removes the unused `color` parameter and stores movement state.
-The update method first tries movement, checks for a wall, restores the last
-safe x position and reverses if blocked, then enforces the two x endpoints.
+### `enemy.py`
 
 ```python
 import pygame
@@ -358,48 +329,127 @@ class Enemy(pygame.sprite.Sprite):
         self.rect.x = round(self.position.x)
 ```
 
-### Player axis-resolution refactor
-
-In `Player.update()`, keep the direction-building and normalization code.
-Replace the old x and y movement/collision blocks with these calls, then
-keep the existing boundary clamp after them:
+### `player.py`
 
 ```python
-self._move_axis(direction.x * self.speed * dt, "x", walls)
-self._move_axis(direction.y * self.speed * dt, "y", walls)
+import pygame
+
+
+class Player(pygame.sprite.Sprite):
+    def __init__(self, x, y, size, speed, image_path):
+        super().__init__()
+
+        self.position = pygame.Vector2(x, y)
+        self.size = size
+        self.speed = speed
+
+        loaded_image = pygame.image.load(image_path).convert_alpha()
+        self.image = pygame.transform.scale(loaded_image, (size, size))
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+    def update(self, keys, dt, screen_width, screen_height, walls):
+        direction = pygame.Vector2(0, 0)
+
+        if keys[pygame.K_RIGHT]:
+            direction.x += 1
+
+        if keys[pygame.K_LEFT]:
+            direction.x -= 1
+
+        if keys[pygame.K_DOWN]:
+            direction.y += 1
+
+        if keys[pygame.K_UP]:
+            direction.y -= 1
+
+        if direction.length() > 0:
+            direction = direction.normalize()
+
+        self._move_axis(direction.x * self.speed * dt, "x", walls)
+        self._move_axis(direction.y * self.speed * dt, "y", walls)
+
+        self.position.x = max(0, min(screen_width - self.size, self.position.x))
+        self.position.y = max(0, min(screen_height - self.size, self.position.y))
+        self.rect.topleft = (round(self.position.x), round(self.position.y))
+
+    def _move_axis(self, amount, axis, walls):
+        if axis == "x":
+            previous_position = self.position.x
+            self.position.x += amount
+        else:
+            previous_position = self.position.y
+            self.position.y += amount
+
+        self.rect.topleft = (
+            round(self.position.x),
+            round(self.position.y),
+        )
+
+        for wall in walls:
+            if self.rect.colliderect(wall):
+                if axis == "x":
+                    self.position.x = previous_position
+                else:
+                    self.position.y = previous_position
+
+                self.rect.topleft = (
+                    round(self.position.x),
+                    round(self.position.y),
+                )
+                break
 ```
 
-Add this helper method inside `Player`, after `update()`:
+### `main.py`
 
 ```python
-def _move_axis(self, amount, axis, walls):
-    if axis == "x":
-        previous_position = self.position.x
-        self.position.x += amount
-    else:
-        previous_position = self.position.y
-        self.position.y += amount
+import pygame
+from pathlib import Path
 
-    self.rect.topleft = (
-        round(self.position.x),
-        round(self.position.y),
-    )
+from player import Player
+from enemy import Enemy
+from world import World
 
-    for wall in walls:
-        if self.rect.colliderect(wall):
-            if axis == "x":
-                self.position.x = previous_position
-            else:
-                self.position.y = previous_position
+pygame.init()
 
-            self.rect.topleft = (
-                round(self.position.x),
-                round(self.position.y),
-            )
-            break
+WIDTH = 800
+HEIGHT = 600
+PLAYER_SIZE = 64
+ENEMY_SIZE = 48
+SPEED = 200
+
+BACKGROUND_COLOR = (18, 20, 32)
+
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Echoes of the Abyss")
+
+clock = pygame.time.Clock()
+
+assets_directory = Path(__file__).parent / "lessons" / "assets"
+adventurer_path = assets_directory / "adventurer.jpeg"
+enemy_path = assets_directory / "enemy.png"
+
+player = Player(100, 100, PLAYER_SIZE, SPEED, adventurer_path)
+enemy = Enemy(200, 200, ENEMY_SIZE, SPEED, enemy_path)
+
+all_sprites = pygame.sprite.Group(player, enemy)
+world = World()
+
+running = True
+
+while running:
+    dt = clock.tick(60) / 1000
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()
+    all_sprites.update(keys, dt, WIDTH, HEIGHT, world.walls)
+
+    screen.fill(BACKGROUND_COLOR)
+    world.draw(screen)
+    all_sprites.draw(screen)
+    pygame.display.flip()
+
+pygame.quit()
 ```
-
-The helper changes one coordinate per call. If that attempted change overlaps
-a wall, it restores just that coordinate. The other axis can still succeed,
-which prevents wall penetration while allowing the Player to slide along an
-obstacle.
