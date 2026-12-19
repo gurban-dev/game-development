@@ -50,38 +50,74 @@ Open `player.py`, `world.py`, and `main.py`.
 
 The Player has an image in `self.image` and a rectangle in `self.rect`. The rectangle records the Player's location and is used by the wall checks. `self.position` is a `pygame.Vector2` used while movement is calculated. The World stores the dungeon grid, creates a `pygame.Rect` for each wall tile, and draws the floor and wall tile images. In the previous walkthrough, the Enemy was given movement and wall response using the same World wall rectangles, and the Group was used to update and draw sprites together.
 
-Explain that the next change keeps those responsibilities. Player and Enemy movement and wall collision continue to use locations in the dungeon. The camera changes where the dungeon and sprites appear in the window; it does not move the Player or Enemy through the dungeon or move the wall rectangles. The Group can still update its sprites, while drawing needs an offset-aware loop so every sprite appears in the correct screen location.
+The next change keeps those responsibilities. Player and Enemy movement and wall collision continue to use locations in the dungeon. The camera changes where the dungeon and sprites appear in the window; it does not move the Player or Enemy through the dungeon or move the wall rectangles. The Group can still update its sprites, while drawing needs an offset-aware loop so every sprite appears in the correct screen location.
 
 ## Minutes 5-15: Introduce the camera task
 
-Explain the two coordinate systems using the existing dimensions:
+Let's open world.py so the map is visible, and let's keep main.py also open.
 
-- A **World coordinate** is a location in the whole dungeon. The Player's `self.position`, the Player's collision rectangle, and the wall rectangles use World coordinates. The dungeon begins at `(0, 0)` and extends to `(800, 600)`.
-- A **screen coordinate** is a location inside the visible window. The window for this demonstration is 600 pixels wide and 400 pixels high. Its top-left corner is `(0, 0)`.
-- A **camera offset** says how far the visible window has moved from the top-left corner of the dungeon. If the camera offset is `(100, 50)`, a World location `(300, 200)` is drawn at screen location `(200, 150)`.
+Right now the dungeon and the window are the same size. The map is 16 tiles across and 12 tiles down, and each tile is 50 pixels, so the dungeon is 800 by 600. The window is also 800 by 600 pixels. The whole dungeon fits in the window, so there is nothing hiding off to the side for a camera to reveal.
 
-The conversion is:
+We are going to shrink the window to 600 by 400 pixels and leave the dungeon at 800 by 600 pixels. Picture the dungeon as a sheet of paper that size. The window is a smaller frame laid on that sheet. Whatever sits inside the frame is what the player sees. The rest of the dungeon is still there. It's just outside the frame.
 
-```python
+Question:
+If the frame sits in the top-left corner of the sheet, which part of the dungeon is hidden?
+
+Answer:
+The frame occupies a horizontal space of 600 pixels and a vertical space of 400 pixels, starting from the top-left corner of the sheet. Past that, two rectangular areas of space stay outside the frame. On the right, the last 200 pixels of the dungeon are hidden, because the dungeon is 800 pixels wide and the frame only covers 600. Along the bottom, the last 200 pixels are hidden, because the dungeon is 600 pixels tall and the frame only covers 400. The bottom-right corner is in both strips: the last 200 pixels across and the last 200 pixels down. That whole corner stays hidden too.
+
+World coordinates. A world coordinate is a location on the sheet, the whole dungeon. The origin, (0, 0), is the dungeon's top-left corner. X grows to the right, up to 800. Y grows downward, up to 600. The Player's self.position, the Player's collision rectangle, and every wall rectangle live on this sheet. When the Player walks to the right, self.position.x gets larger because the Player is moving across the dungeon.
+
+Ask the student to name one value in the current code that is a world coordinate. self.position, self.rect, or a wall rectangle all count.
+
+Screen coordinates. A screen coordinate is a location inside the window. The window's own top-left corner is (0, 0), and for this demonstration the window is 600 pixels wide and 400 pixels high. A screen coordinate answers a different question: where should this pixel be painted inside the frame?
+
+Camera offset. The camera offset is the world coordinate of the window's top-left corner. It says where the frame is sitting on the sheet. If the offset is (0, 0), the frame's top-left is on the dungeon's top-left, and the window shows the first 600 pixels across and the first 400 pixels down.
+
+(100, 50) is a chosen example so the arithmetic is easy to check by hand. It means we have slid the frame 100 pixels to the right and 50 pixels down. The window then shows world x from 100 to 700, and world y from 50 to 450. Those two numbers are the world position of the frame's top-left corner. They are an illustration. Later the game will compute the offset from the Player. For this explanation we pick the numbers ourselves.
+
+Have the student do this subtraction out loud. A tile, or the Player, whose world location is (300, 200), is 300 pixels right and 200 pixels down on the sheet. The frame has already moved 100 right and 50 down, so inside the window that same spot is:
+
 screen_position = world_position - camera_offset
-```
+300 - 100 = 200
+200 - 50 = 150
+On screen, that spot is painted at (200, 150). The Player did not move. The frame moved, so the same dungeon location lands on a different window pixel.
 
-The camera follows the Player by choosing an offset that puts the Player near the middle of the window. Near the edges of the dungeon, the offset is limited so the camera does not show space beyond the level.
+One more point makes the slide obvious. The dungeon's own corner, world (0, 0), converts to 0 - 100 and 0 - 50, which is (-100, -50). That point is above and to the left of the window, so the top-left corner of the dungeon is no longer visible. That is the scroll.
 
-Point out the reason the current game cannot scroll yet: `WIDTH` and `HEIGHT` are both the window size and the values used to keep the Player inside the visible area. Also, `World.draw(screen)` draws each tile at its unshifted World location. We will give the World its own dimensions, keep the Player inside those World dimensions, and subtract the camera offset only when drawing.
+Check the other edge with them. World (700, 450) converts to (600, 400), the bottom-right corner of this window. Anything past that, such as the dungeon's far corner at (800, 600), falls outside the frame.
+
+The camera will follow the Player by sliding this frame until the Player sits near the middle of the window. Near the edges of the dungeon we will stop the frame, so it never shows empty space past the sheet. We will write that follow-and-stop math later. This block is only the picture: the offset is where the frame sits, and drawing subtracts that offset.
+
+The current game cannot scroll even if we shrink the window. Two facts in the code:
+
+WIDTH and HEIGHT are the window size, and the Player is also kept inside those same numbers. The Player is trapped in the visible area, so the Player can never walk out onto the rest of the sheet.
+World.draw(screen) paints every tile at its world location directly. Nothing subtracts a frame position, so the sheet is always drawn as if the frame were stuck at (0, 0).
+The next change splits those jobs. The World will remember how big the whole dungeon is. The Player will be allowed to walk anywhere inside that dungeon. Only the drawing step will subtract the camera offset.
+
+Have the student leave world.py open on the constructor for the next block.
 
 ## Minutes 15-20: Give the World its dimensions
 
-In `world.py`, inside `World.__init__`, add the World dimensions after `self.tile_map` has been assigned. The map has 12 rows and each row has 16 tile IDs; each tile is 50 pixels across and high.
+The world dimensions are the dungeon's width and height in pixels: how big the whole sheet is. They are a different pair of numbers from the window. The window is the frame, 600 by 400. The world dimensions are the sheet underneath it.
 
-```python
+The place for those two numbers is the World's constructor, the method that runs when main.py reaches world = World(). In world.py that method is written as def __init__(self):, directly under class World.
+
+Ask the student where inside that method the size can be measured. Let them look. The hint, if they need it: the measurement has to come after self.tile_map has been assigned, because the map list is what we measure. It belongs before floor_surface is created. The surfaces are pictures of single tiles. The width and height describe the whole map, and they are ready as soon as the list exists. The two new lines go in that gap, immediately after the tile_map list.
+
+Measuring it there matters for three reasons.
+
+The constructor runs once, when the World is created. After that, movement limits and the camera can read world.width and world.height at any time, and the size is already stored on the object.
+The numbers come from the map that was just stored. len(self.tile_map[0]) counts the columns in the first row, which is 16. len(self.tile_map) counts the rows, which is 12. Each tile is TILE_SIZE pixels across and high, and TILE_SIZE is 50. Sixteen columns times 50 is 800. Twelve rows times 50 is 600. If someone later adds a column to the map, the width follows the list. A hand-typed 800 would quietly become a lie.
+The lines have to sit after self.tile_map exists. Above that assignment, the constructor has no list to measure.
+Have the student add these two lines in that spot:
+
 self.width = len(self.tile_map[0]) * self.TILE_SIZE
 self.height = len(self.tile_map) * self.TILE_SIZE
-```
 
-`len(self.tile_map[0])` counts the columns in the first map row. `len(self.tile_map)` counts the rows. Multiplying by the tile size converts those counts to pixels. With the current map, `self.width` becomes 800 and `self.height` becomes 600.
+Ask them, before you confirm it, what self.width and self.height are with this map. They should land on 800 and 600.
 
-In `main.py`, the World is already created with `world = World()`. We will use `world.width` and `world.height` for movement limits. The window dimensions will instead describe only the visible portion of the level.
+main.py already creates the World with world = World(). Once the constructor stores the size, the rest of the game can ask that object how big the dungeon is. We will use world.width and world.height as the Player's movement limits. The window dimensions will describe only the frame, the visible portion of the level.
 
 ## Minutes 20-30: Explain camera offsets and drawing
 

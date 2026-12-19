@@ -1,6 +1,22 @@
 # Collision Without Cheating: Enemy Movement and Player Wall Sliding
 
-## Read-aloud review: Enemy movement and wall collision
+## Teaching sequence
+
+- **Minutes 0-5:** Recap the previous walkthrough.
+- **Minutes 5-15:** Introduce the Enemy task and review the existing code.
+- **Minutes 15-20:** Update the Enemy setup and add it to the Group.
+- **Minutes 20-30:** Explain time-based movement and turn-around positions.
+- **Minutes 30-35:** Write the Enemy's basic left-and-right movement.
+- **Minutes 35-45:** Explain how the Enemy can detect and respond to walls.
+- **Minutes 45-50:** Add wall response and check the finished behavior.
+- **Minutes 50-60:** Review how the Player resolves movement one axis at a time and why that allows wall sliding.
+- **Minutes 60-70:** Refactor the Player's collision code into a helper and verify that it prevents penetration while allowing sliding.
+
+The Sprite setup, image loading, scaling, and rectangle creation already
+exist in `enemy.py`. This plan builds on that code. Each explanation gives
+the concepts needed for the next short implementation period.
+
+## Minutes 0-5: Recap the previous walkthrough
 
 Before we begin, let us review how the Enemy tries to move and responds when
 a wall is in its way. Here is the code in `Enemy.update()`:
@@ -30,7 +46,7 @@ drawing and collision checks, so `round(self.position.x)` copies the updated
 x location into the rectangle as an integer.
 
 The `for` loop checks each rectangle in `walls`, the wall rectangles made by
-the World. `self.rect.colliderect(wall)` is true if the Enemy's proposed
+the World. `self.rect.colliderect(wall)` evalutes to true if the Enemy's proposed
 rectangle overlaps that wall. If it does, the code restores the saved x
 position and updates the rectangle to match. Then `self.direction *= -1`
 changes rightward movement to leftward, or leftward movement to rightward.
@@ -40,24 +56,6 @@ handled the collision for this update.
 In Pygame, a sprite is a game object represented by an image and a rectangle
 that gives the image's position. The Player and Enemy are sprites, and a
 sprite Group can update and draw them.
-
-## Teaching sequence
-
-- **Minutes 0-5:** Recap the previous walkthrough.
-- **Minutes 5-15:** Introduce the Enemy task and review the existing code.
-- **Minutes 15-20:** Update the Enemy setup and add it to the Group.
-- **Minutes 20-30:** Explain time-based movement and turn-around positions.
-- **Minutes 30-35:** Write the Enemy's basic left-and-right movement.
-- **Minutes 35-45:** Explain how the Enemy can detect and respond to walls.
-- **Minutes 45-50:** Add wall response and check the finished behavior.
-- **Minutes 50-60:** Review how the Player resolves movement one axis at a time and why that allows wall sliding.
-- **Minutes 60-70:** Refactor the Player's collision code into a helper and verify that it prevents penetration while allowing sliding.
-
-The Sprite setup, image loading, scaling, and rectangle creation already
-exist in `enemy.py`. This plan builds on that code. Each explanation gives
-the concepts needed for the next short implementation period.
-
-## Minutes 0-5: Recap the previous walkthrough
 
 Open `world.py` and `main.py`.
 
@@ -322,6 +320,7 @@ class Enemy(pygame.sprite.Sprite):
         if self.position.x <= self.left_limit:
             self.position.x = self.left_limit
             self.direction = 1
+
         elif self.position.x >= self.right_limit:
             self.position.x = self.right_limit
             self.direction = -1
