@@ -12,24 +12,6 @@ or change that design before teaching. The snippets are intentionally small;
 they show the next change, not every line of a finished commercial game.
 """
 
-# LESSON 1 OF 20 - Set up a clean Python project
-# READ ALOUD (about 5 minutes):
-# Before adding gameplay, let's make sure the project can be installed and
-# launched consistently. Pygame is an external package, so the project needs
-# to state that dependency instead of relying on whichever packages happen
-# to be installed on one computer. Python also creates cache files when it
-# runs modules. Those files are useful locally but are not game source and
-# should not become part of a release. We will record the runtime dependency
-# and tell Git which generated folders to ignore. These are plain text project
-# files, not Pygame features. We should choose and verify the exact Pygame
-# version before shipping, but first we can declare the package we use.
-#
-# TOOLS: pip, requirements files, Git ignore patterns.
-# IMPLEMENT (about 5 minutes): add the dependency and generated-file patterns.
-# DESTINATION: requirements.txt and .gitignore, both at project root.
-REQUIREMENTS_TXT = "pygame"
-GITIGNORE = "__pycache__/\n*.py[cod]\n.venv/\nbuild/\ndist/\n"
-
 # LESSON 2 OF 20 - Put tunable values in one place
 # READ ALOUD:
 # Game values change while we tune movement and combat. If a speed is copied
