@@ -1,2 +1,9 @@
+# Ignores directories that contain Python bytecode cache files.
 __pycache__/
+
+# Ignore the compiled Python files ending in .pyc, .pyo, or .pyd.
 *.py[cod]
+
+# Ignore the virtual environment folder since it is would be
+# unnecessary to push to GitHub.
+.echoes_venv/
